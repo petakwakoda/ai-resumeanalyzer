@@ -9,6 +9,10 @@ use Symfony\Component\Routing\Matcher\UrlMatcher;
 use Symfony\Component\Routing\Exception\MethodNotAllowedException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\Exception\NoConfigurationException;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorage;
+use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
+use Symfony\Component\HttpFoundation\Session\Flash\FlashBag;
 
 
 class Router
@@ -17,6 +21,17 @@ class Router
   {
     $context = new RequestContext();
 	$request = Request::createFromGlobals();
+
+    // Configure session storage (using native PHP sessions by default)
+    $storage = new NativeSessionStorage();
+    $session = new Session($storage, new AttributeBag(), new FlashBag());
+
+    // Start the session
+    $session->start();
+
+    // Attach session to request
+    $request->setSession($session);
+
 	$context->fromRequest($request);
 
 	// Routing can match routes with incoming requests
@@ -34,6 +49,21 @@ class Router
           
 
            $params = (array_slice($matcher, 1, -1));
+
+           // Run middleware if defined
+           if (!empty($matcher['middleware'])) { 
+             $params = (array_slice($matcher, 2, -1));
+             foreach ($matcher['middleware'] as $middlewareClass) {
+                $middleware = new $middlewareClass();
+                $response = $middleware->handle($request);
+                if ($response instanceof Response) {
+                    $response->send();
+                    exit;
+                }
+              }
+
+            }
+
            $className = $matcher['controller'][0];
            $classInstance = new $className();
 
@@ -41,7 +71,7 @@ class Router
             if($matcher['controller'][1] == 'send_resume'){
                 $classInstance->setFileExtracter($filextracter);
             }
-            
+
            $params = array_merge($params, array('routes' => $routes, 'request' => $request));
            call_user_func_array(array($classInstance, $matcher['controller'][1]), $params);
             

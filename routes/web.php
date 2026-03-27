@@ -18,3 +18,8 @@ $routes->add('upload', new Route(APP_NAME.'/upload', [
 $routes->add('resume_send', new Route(APP_NAME.'/resume_send', [
        'controller' => ['App\Controllers\ResumeController', 'send_resume']
      ], [], [], '', [], ['POST']));
+
+$routes->add('resume', new Route(APP_NAME.'/resume', [
+       'controller' => ['App\Controllers\ResumeController', 'resume'],
+       'middleware' => ['App\Middleware\ResumeMiddleware']
+     ], [], [], '', [], ['GET']));

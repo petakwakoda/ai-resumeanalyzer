@@ -47,17 +47,26 @@ class ResumeController
     $description = preg_replace('/([\\x00-\\x1F\\x7F]|[^a-zA-Z0-9\s])/', '', $request->request->get('description'));
     $file = $request->files->get('resume');
     $this->validateFile($file);
-
     $theFile = $this->filextracter->extractFile($file);
+    if($theFile){
 
+      $request->getSession()->set('resume', 'resume');
+      header("Location: " . "/ai-resumeanalyzer/resume");
+    }
+
+ }
+
+ public function resume(Request $request, RouteCollection $routes)
+ {
+
+   View::render('pages.resume');
  }
 
  public function validateFile($file)
   {
        
-       $fileName = $file->getClientOriginalName();
+        $fileName = $file->getClientOriginalName();
         $fileType = pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION);
-
         $allowTypes = array('pdf','doc','docx'); 
         if(!in_array($fileType, $allowTypes)){
           $statusMsg = '<p>Sorry, This is not a supported file format</p>';
