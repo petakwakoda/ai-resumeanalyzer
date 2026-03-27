@@ -36,6 +36,12 @@ class Router
            $params = (array_slice($matcher, 1, -1));
            $className = $matcher['controller'][0];
            $classInstance = new $className();
+
+           $filextracter = new \App\Services\Processfiles\Filextracter();
+            if($matcher['controller'][1] == 'send_resume'){
+                $classInstance->setFileExtracter($filextracter);
+            }
+            
            $params = array_merge($params, array('routes' => $routes, 'request' => $request));
            call_user_func_array(array($classInstance, $matcher['controller'][1]), $params);
             
