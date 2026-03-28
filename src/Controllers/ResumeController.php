@@ -48,9 +48,12 @@ class ResumeController
     $file = $request->files->get('resume');
     $this->validateFile($file);
     $theFile = $this->filextracter->extractFile($file);
-    if($theFile){
 
+    if($theFile){
       $request->getSession()->set('resume', 'resume');
+      $request->getSession()->set('res_file', $theFile);
+      $request->getSession()->set('jobTitle', $jobTitle);
+      $request->getSession()->set('description', $description);
       header("Location: " . "/ai-resumeanalyzer/resume");
     }
 
@@ -58,8 +61,19 @@ class ResumeController
 
  public function resume(Request $request, RouteCollection $routes)
  {
+   
+   $jobTitle = $request->getSession()->get('jobTitle');
+   $description = $request->getSession()->get('description');
+   $res_file = ($request->getSession()->get('res_file'))?
+                                   strip_tags($request->getSession()->get('res_file')) : '';
 
-   View::render('pages.resume');
+   $res_file_filter = preg_replace('/([\\x00-\\x1F\\x7F]|[^a-zA-Z0-9\s])/', '', $res_file);
+   View::render('pages.resume', [
+    
+     'resumeFile' => $res_file_filter, 
+     'jobTitle' => $jobTitle, 
+     'description' =>$description
+     ]);
  }
 
  public function validateFile($file)
